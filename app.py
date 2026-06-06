@@ -9,8 +9,8 @@ from fitness_personalized_pipeline_v2 import (
     UserInput, GoalInput, load_and_prepare_fitness, build_cluster_model,
     summarize_clusters, build_activity_classifier, recommend_foods,
     localize_food_text, generate_action_suggestions, estimate_goal_days,
-    recommend_programs, cluster_label, explain_cluster_assignment, FITNESS_PATH, FOOD_PATH, generate_llm_meal_plan
-    # 如果還有其他的，例如 LLM 函數，記得一併 import
+    recommend_programs, cluster_label, explain_cluster_assignment, FITNESS_PATH, FOOD_PATH, generate_llm_meal_plan,
+    what_if_analysis
 )
 
 # --- 網頁基本設定 ---
@@ -98,6 +98,7 @@ if st.sidebar.button("產生個人化分析報告", type="primary"):
             
         food_rec = recommend_foods(food, mode=food_mode, topn=5)
         goal_est = estimate_goal_days(user, goal)
+        whatif_scenarios, best_whatif_name = what_if_analysis(user, goal, float(goal_est.get("estimated_days", 0)))
         program_recs = recommend_programs(user, goal, predicted_level_eng, profile_name, topn=3)
         
         # 整理食物表格供畫面顯示
@@ -129,13 +130,41 @@ if st.sidebar.button("產生個人化分析報告", type="primary"):
         st.info(f"預估達標時間：約 **{est_days:.0f}** 天")
         st.success(f"建議每日目標攝取熱量：約 **{target_intake:.0f}** 大卡")
         st.caption(goal_est.get('note', ''))
-        
-        st.header("三、營養輔助推薦清單")
+
+        st.header("三、邊際效益分析（What-if 分析）")
+        st.markdown("調整以下任一生活習慣，預估可縮短多少達標天數：")
+
+        # 情境名稱對應中文標籤與 emoji
+        scenario_labels = {
+            0: ("🚶 每日步數 +2000",  "步數"),
+            1: ("🏋️ 運動時長 +15 分鐘", "運動時長"),
+            2: ("😴 睡眠 +0.5 小時",   "睡眠"),
+        }
+
+        wi_cols = st.columns(3)
+        for idx, scenario in enumerate(whatif_scenarios):
+            label, short = scenario_labels.get(idx, (scenario['name'], scenario['name']))
+            improve = scenario['improve_days']
+            new_days = scenario['new_days']
+            is_best = scenario['name'] == best_whatif_name
+            with wi_cols[idx]:
+                st.metric(
+                    label=label,
+                    value=f"{new_days:.0f} 天",
+                    delta=f"-{improve:.1f} 天" if improve > 0 else "無改善",
+                    delta_color="inverse",
+                )
+                if is_best:
+                    st.success("✅ 最佳優先策略")
+
+        st.caption("以上為公式估算結果，實際效果因個人狀況而異。")
+
+        st.header("四、營養輔助推薦清單")
         # 顯示互動式 DataFrame
         st.dataframe(food_display, use_container_width=True, hide_index=True)
         st.caption("以上表格依據 Cosine Similarity 計算得出，相似度越高代表營養配比越接近您的目標。")
         
-        st.header("四、Top 3 個人化課表推薦")
+        st.header("五、Top 3 個人化課表推薦")
         if not program_recs:
             st.warning("目前資料庫中沒有適合的課表。")
         else:
@@ -151,5 +180,5 @@ if st.sidebar.button("產生個人化分析報告", type="primary"):
                     for reason in rec.get("reason_lines", []):
                         st.write(f"- {reason}")
         
-        st.header("五、LLM 營養師專屬菜單")
+        st.header("六、LLM 營養師專屬菜單")
         st.markdown(llm_meal_plan)

@@ -1,0 +1,32 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+.Python
+*.egg-info/
+dist/
+build/
+
+# 環境變數與 API Key（絕對不要上傳！）
+.env
+.env.local
+secrets.py
+
+# Jupyter Notebook
+.ipynb_checkpoints/
+
+# macOS
+.DS_Store
+
+# IDE
+.vscode/
+.idea/
+
+# 虛擬環境
+venv/
+env/
+.venv/
+
+# 超過 GitHub 100MB 限制的大型資料集（請改用 Google Drive 等方式分享）
+data/programs_detailed_boostcamp_kaggle.csv
